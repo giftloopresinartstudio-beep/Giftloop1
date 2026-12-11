@@ -1,0 +1,22 @@
+{
+  "name": "giftloop-storefront",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "build:frontend": "node scripts/build-frontend.mjs",
+    "migrate:supabase": "node scripts/migrate-supabase.mjs"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "nodemailer": "^6.10.1"
+  },
+  "devDependencies": {
+    "supabase": "^3.6.0"
+  }
+}

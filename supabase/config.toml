@@ -1,0 +1,2 @@
+[functions.giftloop-api]
+verify_jwt = false
