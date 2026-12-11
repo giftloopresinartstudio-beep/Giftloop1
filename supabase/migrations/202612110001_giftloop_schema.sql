@@ -54,6 +54,8 @@ create policy "Customers can update their own profile" on public.profiles
 -- No anonymous or authenticated direct table writes are granted to browsers.
 revoke all on public.profiles, public.products, public.reviews from anon, authenticated;
 grant select, update on public.profiles to authenticated;
+grant select, update on public.profiles to service_role;
+grant select, insert, update, delete on public.products, public.reviews to service_role;
 
 create or replace function public.handle_new_giftloop_user()
 returns trigger
