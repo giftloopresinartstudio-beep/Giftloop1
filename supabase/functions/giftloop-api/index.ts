@@ -55,7 +55,7 @@ async function prepareProduct(input: Record<string, unknown>, current?: Record<s
   const material = String(merged.material || '').trim().slice(0, 120) || null;
   const isImage = (item: string) => item.length <= 3_500_000 && /^(https?:\/\/[^\s]+|\/assets\/uploads\/[a-f0-9-]+\.(png|jpg|webp)|data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+)$/i.test(item);
   const rawImages = Array.isArray(merged.images) ? merged.images.map(String) : [];
-  const images = [...new Set([image, ...rawImages].filter(Boolean))].slice(0, 6);
+  const images = [...new Set([image, ...rawImages].filter(Boolean))].slice(0, 20);
   const specs = Array.isArray(merged.specs) ? merged.specs.slice(0, 8).map((spec) => ({
     label: String(spec?.label || '').trim().slice(0, 50),
     value: String(spec?.value || '').trim().slice(0, 140),

@@ -90,7 +90,7 @@ function cleanProduct(input, current={}) {
   const price=Number(input.price??current.price), old=Number(input.old??current.old??price), img=String(input.img??current.img??'').trim();
   const dimensions=String(input.dimensions??current.dimensions??'').trim().slice(0,120)||null, material=String(input.material??current.material??'').trim().slice(0,120)||null;
   const isImage=value=>value.length<=3_500_000 && /^(https?:\/\/[^\s]+|\/assets\/uploads\/[a-f0-9-]+\.(png|jpg|webp)|data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+)$/i.test(value);
-  const suppliedImages=input.images??current.images??[], images=[img,...(Array.isArray(suppliedImages)?suppliedImages:[])].map(x=>String(x).trim()).filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,6);
+  const suppliedImages=input.images??current.images??[], images=[img,...(Array.isArray(suppliedImages)?suppliedImages:[])].map(x=>String(x).trim()).filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,20);
   const suppliedSpecs=input.specs??current.specs??[]; const specs=Array.isArray(suppliedSpecs)?suppliedSpecs.slice(0,8).map(s=>({label:String(s.label||'').trim().slice(0,50),value:String(s.value||'').trim().slice(0,140)})).filter(s=>s.label&&s.value):[];
   if(name.length<2 || !productCategories.has(category) || !sub || !Number.isFinite(price) || price<1 || price>10_000_000 || !Number.isFinite(old) || old<price || old>10_000_000 || !tag || !isImage(img) || images.some(x=>!isImage(x))) throw new Error('Check the product details, prices and image. Use HTTPS image URLs or PNG, JPG or WebP uploads under 2 MB.');
   return { ...current,name,category,sub,tag,price,old,img,images,specs,dimensions,material,published:typeof input.published==='boolean'?input.published:Boolean(current.published),updatedAt:new Date().toISOString() };
