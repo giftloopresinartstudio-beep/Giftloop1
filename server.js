@@ -89,12 +89,12 @@ const writeReviews=async reviews=>{const stmt=db.prepare('INSERT INTO reviews(id
 const productCategories=new Set(['preservation','frames','clocks','nameplates','trays','coasters','gifts']);
 function cleanProduct(input, current={}) {
   const name=String(input.name??current.name??'').trim().slice(0,100), category=String(input.category??current.category??''), sub=String(input.sub??current.sub??'').trim().slice(0,160), tag=String(input.tag??current.tag??'').trim().slice(0,32);
-  const price=Number(input.price??current.price), old=Number(input.old??current.old??price), img=String(input.img??current.img??'').trim();
+  const price=Number(input.price??current.price??1), old=Number(input.old??current.old??price), img=String(input.img??current.img??'').trim();
   const dimensions=String(input.dimensions??current.dimensions??'').trim().slice(0,120)||null, material=String(input.material??current.material??'').trim().slice(0,120)||null;
   const isImage=value=>value.length<=3_500_000 && /^(https?:\/\/[^\s]+|\/assets\/uploads\/[a-f0-9-]+\.(png|jpg|webp)|data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+)$/i.test(value);
   const suppliedImages=input.images??current.images??[], images=[img,...(Array.isArray(suppliedImages)?suppliedImages:[])].map(x=>String(x).trim()).filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,20);
   const suppliedSpecs=input.specs??current.specs??[]; const specs=Array.isArray(suppliedSpecs)?suppliedSpecs.slice(0,8).map(s=>({label:String(s.label||'').trim().slice(0,50),value:String(s.value||'').trim().slice(0,140)})).filter(s=>s.label&&s.value):[];
-  if(name.length<2 || !productCategories.has(category) || !sub || !Number.isFinite(price) || price<1 || price>10_000_000 || !Number.isFinite(old) || old<price || old>10_000_000 || !tag || !isImage(img) || images.some(x=>!isImage(x))) throw new Error('Check the product details, prices and image. Use HTTPS image URLs or PNG, JPG or WebP uploads under 2 MB.');
+  if(name.length<2 || !productCategories.has(category) || !sub || !Number.isFinite(price) || price<1 || price>10_000_000 || !Number.isFinite(old) || old<price || old>10_000_000 || !tag || !isImage(img) || images.some(x=>!isImage(x))) throw new Error('Check the product details and image. Use HTTPS image URLs or PNG, JPG or WebP uploads under 2 MB.');
   return { ...current,name,category,sub,tag,price,old,img,images,specs,dimensions,material,published:typeof input.published==='boolean'?input.published:Boolean(current.published),updatedAt:new Date().toISOString() };
 }
 function createAdminSession(res) { const sid=crypto.randomBytes(32).toString('hex');adminSessions.set(sid,{expires:Date.now()+8*3600000});send(res,200,{ok:true},{'Set-Cookie':`giftloop_admin=${sid}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${process.env.NODE_ENV==='production'?'; Secure':''}`}); }
@@ -133,7 +133,7 @@ const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   try {
     if(req.method==='GET' && url.pathname==='/api/config') return send(res,200,{ studioPhone:process.env.STUDIO_PHONE||'', whatsappNumber:process.env.WHATSAPP_NUMBER||'' });
-    if(req.method==='GET' && url.pathname==='/api/products') return send(res,200,{products:(await readProducts()).filter(p=>p.published)});
+    if(req.method==='GET' && url.pathname==='/api/products') return send(res,200,{products:(await readProducts()).filter(p=>p.published).map(({price,old,...product})=>product)});
     if(req.method==='GET' && url.pathname==='/api/reviews') return send(res,200,{reviews:(await readReviews()).filter(review=>!placeholderReviewIds.has(review.id)).slice(-60).reverse()});
     if(req.method==='POST' && url.pathname==='/api/reviews') {
       const user=sessionUser(req),{rating,comment,name}=await body(req),score=Number(rating),message=String(comment||'').trim(),reviewer=String(user?.name||name||'').trim().slice(0,80);

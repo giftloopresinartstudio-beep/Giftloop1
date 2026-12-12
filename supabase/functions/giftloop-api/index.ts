@@ -52,7 +52,7 @@ async function prepareProduct(input: Record<string, unknown>, current?: Record<s
   const category = String(merged.category || '');
   const sub = String(merged.sub || '').trim().slice(0, 160);
   const tag = String(merged.tag || '').trim().slice(0, 32);
-  const price = Number(merged.price);
+  const price = Number(merged.price ?? 1);
   const oldPrice = Number(merged.old ?? merged.old_price ?? price);
   const image = String(merged.img || '').trim();
   const dimensions = String(merged.dimensions || '').trim().slice(0, 120) || null;
@@ -66,7 +66,7 @@ async function prepareProduct(input: Record<string, unknown>, current?: Record<s
   })).filter((spec) => spec.label && spec.value) : [];
   if (name.length < 2 || !categories.has(category) || !sub || !Number.isFinite(price) || price < 1 ||
       !Number.isFinite(oldPrice) || oldPrice < price || !tag || !isImage(image) || images.some((item) => !isImage(item))) {
-    throw new Error('Check the product details, prices and image.');
+    throw new Error('Check the product details and image.');
   }
   const mainImage = await storeImage(image);
   const storedImages = await Promise.all(images.map((item) => item === image ? mainImage : storeImage(item)));
@@ -89,7 +89,7 @@ Deno.serve(async (request: Request) => {
     if (request.method === 'GET' && route === '/api/products') {
       const { data, error } = await supabase.from('products').select('*').eq('published', true).order('sort_order', { ascending: false });
       if (error) throw error;
-      return json({ products: data.map((product) => ({ ...product, old: product.old_price })) });
+      return json({ products: data.map(({ price: _price, old_price: _oldPrice, ...product }) => product) });
     }
     if (request.method === 'GET' && route === '/api/reviews') {
       const { data, error } = await supabase.from('reviews').select('id,name,rating,comment,created_at').order('created_at', { ascending: false }).limit(60);
