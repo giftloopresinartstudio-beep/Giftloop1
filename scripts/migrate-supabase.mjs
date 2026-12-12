@@ -12,7 +12,8 @@ if (!url || !key) throw new Error('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KE
 
 const db = new DatabaseSync(path.join(root, 'data', 'giftloop.sqlite'));
 const products = db.prepare('select * from products order by sort_order desc').all();
-const reviews = db.prepare('select * from reviews order by rowid').all();
+const placeholderReviewIds = new Set(['f53c8835-bb98-4765-8361-3a6ee66e13f8', 'd55d9620-18e7-40e9-8bdd-ed8a7a751285']);
+const reviews = db.prepare('select * from reviews order by rowid').all().filter((review) => !placeholderReviewIds.has(review.id));
 const headers = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
 
 async function uploadImage(source) {

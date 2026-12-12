@@ -14,6 +14,10 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
   headers: { ...corsHeaders, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
 });
 const categories = new Set(['preservation', 'frames', 'clocks', 'nameplates', 'trays', 'coasters', 'gifts']);
+const placeholderReviewIds = new Set([
+  'f53c8835-bb98-4765-8361-3a6ee66e13f8',
+  'd55d9620-18e7-40e9-8bdd-ed8a7a751285',
+]);
 
 async function currentUser(request: Request) {
   const token = request.headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
@@ -90,18 +94,18 @@ Deno.serve(async (request: Request) => {
     if (request.method === 'GET' && route === '/api/reviews') {
       const { data, error } = await supabase.from('reviews').select('id,name,rating,comment,created_at').order('created_at', { ascending: false }).limit(60);
       if (error) throw error;
-      return json({ reviews: data.map((review) => ({ ...review, createdAt: review.created_at })) });
+      return json({ reviews: data.filter((review) => !placeholderReviewIds.has(review.id)).map((review) => ({ ...review, createdAt: review.created_at })) });
     }
     if (request.method === 'POST' && route === '/api/reviews') {
       const user = await currentUser(request);
       if (!user) return json({ error: 'Sign in before submitting feedback.' }, 401);
       const payload = await request.json();
       const rating = Number(payload.rating);
-      const comment = String(payload.comment || '').trim();
       const { data: profile } = await supabase.from('profiles').select('name').eq('id', user.id).maybeSingle();
-      const name = String(profile?.name || user.user_metadata?.name || user.email || '').slice(0, 80);
-      if (!Number.isInteger(rating) || rating < 1 || rating > 5 || comment.length < 8 || comment.length > 600) {
-        return json({ error: 'Choose 1–5 stars and write feedback between 8 and 600 characters.' }, 400);
+      const name = String(payload.name || profile?.name || user.user_metadata?.name || user.email || '').trim().slice(0, 80);
+      const comment = String(payload.comment || '').trim();
+      if (name.length < 2 || !Number.isInteger(rating) || rating < 1 || rating > 5 || comment.length < 8 || comment.length > 600) {
+        return json({ error: 'Enter your name, choose 1–5 stars and write feedback between 8 and 600 characters.' }, 400);
       }
       const review = { id: crypto.randomUUID(), user_id: user.id, name, rating, comment, created_at: new Date().toISOString() };
       const { error } = await supabase.from('reviews').insert(review);

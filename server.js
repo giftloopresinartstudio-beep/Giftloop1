@@ -15,6 +15,7 @@ const port = Number(process.env.PORT || 5173);
 const usersPath = path.join(root, 'data', 'users.json');
 const productsPath = path.join(root, 'data', 'products.json');
 const reviewsPath = path.join(root, 'data', 'reviews.json');
+const placeholderReviewIds = new Set(['f53c8835-bb98-4765-8361-3a6ee66e13f8', 'd55d9620-18e7-40e9-8bdd-ed8a7a751285']);
 const databasePath = path.join(root, 'data', 'giftloop.sqlite');
 await fs.mkdir(path.dirname(databasePath), { recursive:true });
 const db = new DatabaseSync(databasePath);
@@ -132,7 +133,7 @@ const server=http.createServer(async(req,res)=>{
   try {
     if(req.method==='GET' && url.pathname==='/api/config') return send(res,200,{ studioPhone:process.env.STUDIO_PHONE||'', whatsappNumber:process.env.WHATSAPP_NUMBER||'' });
     if(req.method==='GET' && url.pathname==='/api/products') return send(res,200,{products:(await readProducts()).filter(p=>p.published)});
-    if(req.method==='GET' && url.pathname==='/api/reviews') return send(res,200,{reviews:(await readReviews()).slice(-60).reverse()});
+    if(req.method==='GET' && url.pathname==='/api/reviews') return send(res,200,{reviews:(await readReviews()).filter(review=>!placeholderReviewIds.has(review.id)).slice(-60).reverse()});
     if(req.method==='POST' && url.pathname==='/api/reviews') {
       const user=sessionUser(req),{rating,comment,name}=await body(req),score=Number(rating),message=String(comment||'').trim(),reviewer=String(user?.name||name||'').trim().slice(0,80);
       if(reviewer.length<2||!Number.isInteger(score)||score<1||score>5||message.length<8||message.length>600)return send(res,400,{error:'Enter your name, choose 1–5 stars and write feedback between 8 and 600 characters.'});
